@@ -1,0 +1,19 @@
+{
+    "name": "countingGuard",
+    "version": "1.0.0",
+    "description": "Blocks messages in counting channels that aren't the next number",
+    "main": "index.tsx",
+    "author": {
+        "name": "Bluscream",
+        "url": "https://github.com/Bluscream"
+    },
+    "license": "GPL-3.0-or-later",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/bluscream-vencord-plugins/countingGuard.git"
+    },
+    "vencord": {
+        "plugin": true,
+        "userPlugin": true
+    }
+}
