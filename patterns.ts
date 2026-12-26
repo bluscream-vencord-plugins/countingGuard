@@ -20,6 +20,26 @@ export const PATTERNS = {
     maxExpressionLength: 200,
     menuItemId: "vc-counting-guard-toggle",
     channelMenu: "channel-context",
+    formulaItemId: "vc-counting-guard-formula",
+    composerMenu: "channel-attach",
+    /** The bot "counting", whose math the formulas are made for. */
+    botId: "510016054391734273",
+    formula: {
+        attempts: 50,
+        maxLength: 90,
+        /** Numbers inside a formula stay below this. */
+        largest: 1_000_000,
+        factorials: [[3, 6], [4, 24], [5, 120], [6, 720]],
+        small: {
+            0: ["sin(0)", "floor(cos(1))"],
+            1: ["cos(0)", "round(sin(pi/2))", "floor(phi)"],
+            2: ["floor(e)", "round(phi)"],
+            3: ["floor(pi)", "ceil(e)"],
+            4: ["ceil(pi)"],
+            6: ["floor(tau)"],
+            7: ["ceil(tau)", "floor(exp(2))"]
+        } as Record<number, string[]>
+    },
     listSeparator: ",",
     defaults: {
         validReactions: "✅,☑️,💯",

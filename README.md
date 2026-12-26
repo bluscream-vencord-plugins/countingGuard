@@ -6,6 +6,10 @@ Equicord user plugin: stops you from breaking the count in counting channels. Be
 
 Right-click a text channel and choose **🔢 Mark as Counting Channel** (or **Unmark**). The marked channels are also listed in the settings.
 
+### Counting formula
+
+On servers with the bot *counting*, the **+** menu next to the message box of a marked channel has **🔢 Insert Counting Formula**. It replaces what is in the message box with a random formula for the next number, such as `((gamma(4)+round(log(2,1024)))>>2)` for 4. Nothing is sent until you press Enter, and the message is checked again then, in case someone else was faster.
+
 ## What gets through
 
 - The next number, written plainly (`17`) or as math (see below).
@@ -51,6 +55,7 @@ If it can't tell (for example nothing counted is loaded, or you jumped to old me
 | --- | --- | --- |
 | Channels | empty | Comma separated counting channel ids. |
 | Show menu item | on | Show the Mark/Unmark item in channel menus. |
+| Show formula item | on | Show Insert Counting Formula in the + menu. |
 | Block twice in a row | on | Block your message if you sent the last number. |
 | Allow text | on | Let messages through that start with text. |
 | Valid reactions / Invalid reaction | ✅,☑️,💯 / ❌ | What the bot reacts with. |

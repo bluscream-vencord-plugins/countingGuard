@@ -7,11 +7,13 @@
 import type { NavContextMenuPatchCallback } from "@api/ContextMenu";
 import type { MessageSendListener } from "@api/MessageEvents";
 import { definePluginSettings } from "@api/Settings";
+import { insertTextIntoChatInputBox } from "@utils/discord";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
 import type { Channel, Message } from "@vencord/discord-types";
-import { Menu, MessageStore, showToast, UserStore } from "@webpack/common";
+import { ComponentDispatch, FluxDispatcher, GuildMemberStore, Menu, MessageStore, showToast, UserStore } from "@webpack/common";
 
+import { randomFormula } from "./formula";
 import { countOf, evaluate } from "./math";
 import { PATTERNS } from "./patterns";
 
@@ -26,6 +28,11 @@ const settings = definePluginSettings({
     showMenuItem: {
         type: OptionType.BOOLEAN,
         description: "Show \"Mark as Counting Channel\" in a channel's right-click menu.",
+        default: true
+    },
+    showFormulaItem: {
+        type: OptionType.BOOLEAN,
+        description: "Show \"Insert Counting Formula\" in the + menu of counting channels, in servers with the counting bot.",
         default: true
     },
     blockTwiceInARow: {
@@ -156,6 +163,24 @@ const channelMenuPatch: NavContextMenuPatchCallback = (children, { channel }: { 
     );
 };
 
+const composerMenuPatch: NavContextMenuPatchCallback = (children, { channel }: { channel: Channel; }) => {
+    if (!settings.store.showFormulaItem || !isCounting(channel.id) || !GuildMemberStore.isMember(channel.guild_id, PATTERNS.botId)) return;
+    children.push(
+        <Menu.MenuItem
+            id={PATTERNS.formulaItemId}
+            label="🔢 Insert Counting Formula"
+            action={() => {
+                const state = countState(channel.id);
+                if (!state) return showToast({ text: "Couldn't work out the next number from the loaded messages.", variant: "critical" });
+                if (settings.store.blockTwiceInARow && state.lastAuthor === UserStore.getCurrentUser().id)
+                    return showToast({ text: "You sent the last number. Wait for someone else.", variant: "critical" });
+                ComponentDispatch.dispatchToLastSubscribed("CLEAR_TEXT");
+                insertTextIntoChatInputBox(randomFormula(state.next));
+            }}
+        />
+    );
+};
+
 export default definePlugin({
     name: "CountingGuard",
     description: "Checks your messages in counting channels before they're sent and blocks wrong numbers. Understands the same math as the counting bot and lets text through.",
@@ -166,7 +191,16 @@ export default definePlugin({
     settings,
 
     contextMenus: {
-        [PATTERNS.channelMenu]: channelMenuPatch
+        [PATTERNS.channelMenu]: channelMenuPatch,
+        [PATTERNS.composerMenu]: composerMenuPatch
+    },
+
+    flux: {
+        // Big servers only load members on demand, and the + menu needs to know whether the bot is one.
+        CHANNEL_SELECT({ guildId, channelId }: { guildId?: string | null; channelId?: string | null; }) {
+            if (guildId && channelId && isCounting(channelId) && !GuildMemberStore.isMember(guildId, PATTERNS.botId))
+                FluxDispatcher.dispatch({ type: "GUILD_MEMBERS_REQUEST", guildIds: [guildId], userIds: [PATTERNS.botId] });
+        }
     },
 
     onBeforeMessageSend
