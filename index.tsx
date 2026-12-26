@@ -84,9 +84,13 @@ interface CountState {
 
 /** Works out the next number from the loaded messages: the bot's correct reactions, its reset messages and numbers it hasn't reacted to yet. */
 function countState(channelId: string): CountState | undefined {
-    const messages: Message[] = MessageStore.getMessages(channelId)?._array ?? [];
-    const { validReaction, invalidReaction } = settings.store;
-    const reset = new RegExp(settings.store.resetPattern, "i");
+    const loaded = MessageStore.getMessages(channelId);
+    // After jumping to old messages the newest ones aren't loaded, so the count can't be read from them.
+    if (!loaded || loaded.hasMoreAfter) return undefined;
+    const messages: Message[] = loaded._array;
+    const { validReaction, invalidReaction, resetPattern } = settings.store;
+    // An empty pattern would match every bot message.
+    const reset = resetPattern ? new RegExp(resetPattern, "i") : undefined;
 
     let last: number | undefined;
     let scanFrom = -1;
@@ -95,7 +99,7 @@ function countState(channelId: string): CountState | undefined {
     for (let i = messages.length - 1; i >= 0; i--) {
         const message = messages[i];
         if (message.author.bot) {
-            if (!reset.test(message.content)) continue;
+            if (!reset?.test(message.content)) continue;
             last = counted;
             if (scanFrom === -1) scanFrom = i;
             break;
@@ -114,7 +118,7 @@ function countState(channelId: string): CountState | undefined {
 
     const state: CountState = { next: last + 1, lastAuthor };
     for (const message of messages.slice(scanFrom + 1)) {
-        if (message.author.bot || hasReaction(message, invalidReaction) || integerOf(message.content) !== state.next) continue;
+        if (message.author.bot || message.state === PATTERNS.failedState || hasReaction(message, invalidReaction) || integerOf(message.content) !== state.next) continue;
         state.next++;
         state.lastAuthor = message.author.id;
     }

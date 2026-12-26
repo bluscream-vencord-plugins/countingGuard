@@ -21,7 +21,7 @@ It reads the channel's loaded messages:
 3. The bot's message when someone breaks the count (matched by the *reset pattern*) means counting starts at 1 again.
 4. Newer numbers the bot hasn't reacted to yet are counted if they're right and not marked wrong (❌).
 
-If it can't tell (for example nothing counted is loaded), the message goes through unchecked.
+If it can't tell (for example nothing counted is loaded, or you jumped to old messages so the newest ones aren't loaded), the message goes through unchecked. Messages of yours that failed to send don't count.
 
 ## Settings
 

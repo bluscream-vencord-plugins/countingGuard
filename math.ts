@@ -6,8 +6,6 @@
 
 import { PATTERNS } from "./patterns";
 
-const ALIASES: Record<string, string> = { "x": "*", "X": "*", "×": "*", "·": "*", "÷": "/", ":": "/", "−": "-" };
-
 function tokenize(input: string): string[] | undefined {
     const tokens: string[] = [];
     const re = new RegExp(PATTERNS.token.source, "y");
@@ -17,7 +15,7 @@ function tokenize(input: string): string[] | undefined {
         const match = re.exec(input);
         if (!match) return undefined;
         index = re.lastIndex;
-        if (match[1]) tokens.push(ALIASES[match[1]] ?? match[1].replace(",", "."));
+        if (match[1]) tokens.push(PATTERNS.operatorAliases[match[1]] ??match[1].replace(",", "."));
     }
     return tokens;
 }
