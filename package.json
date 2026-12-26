@@ -1,6 +1,6 @@
 {
     "name": "countingGuard",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Blocks messages in counting channels that aren't the next number",
     "main": "index.tsx",
     "author": {

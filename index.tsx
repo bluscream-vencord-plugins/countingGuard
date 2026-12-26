@@ -12,7 +12,7 @@ import definePlugin, { OptionType } from "@utils/types";
 import type { Channel, Message } from "@vencord/discord-types";
 import { Menu, MessageStore, showToast, UserStore } from "@webpack/common";
 
-import { evaluate, sameNumber } from "./math";
+import { countOf, evaluate } from "./math";
 import { PATTERNS } from "./patterns";
 
 const logger = new Logger("CountingGuard");
@@ -33,10 +33,15 @@ const settings = definePluginSettings({
         description: "Block your message if you sent the last number.",
         default: true
     },
-    validReaction: {
+    allowText: {
+        type: OptionType.BOOLEAN,
+        description: "Let messages through that start with text, which the bot ignores. Turn this off if the bot is in numbers only mode, where text breaks the count.",
+        default: true
+    },
+    validReactions: {
         type: OptionType.STRING,
-        description: "The reaction the counting bot puts on correct numbers.",
-        default: PATTERNS.defaults.validReaction
+        description: "Comma separated reactions the counting bot puts on correct numbers.",
+        default: PATTERNS.defaults.validReactions
     },
     invalidReaction: {
         type: OptionType.STRING,
@@ -68,14 +73,7 @@ function toggleChannel(channel: Channel) {
     showToast({ text: marked ? `#${channel.name} is no longer a counting channel.` : `#${channel.name} is now a counting channel.` });
 }
 
-const hasReaction = (message: Message, emoji: string) => message.reactions?.some(r => r.emoji.name === emoji) ?? false;
-
-function integerOf(content: string) {
-    const value = evaluate(content);
-    if (value === undefined) return undefined;
-    const rounded = Math.round(value);
-    return sameNumber(value, rounded) ? rounded : undefined;
-}
+const hasReaction = (message: Message, emojis: string[]) => message.reactions?.some(r => emojis.includes(r.emoji.name)) ?? false;
 
 interface CountState {
     next: number;
@@ -88,7 +86,8 @@ function countState(channelId: string): CountState | undefined {
     // After jumping to old messages the newest ones aren't loaded, so the count can't be read from them.
     if (!loaded || loaded.hasMoreAfter) return undefined;
     const messages: Message[] = loaded._array;
-    const { validReaction, invalidReaction, resetPattern } = settings.store;
+    const { invalidReaction, resetPattern } = settings.store;
+    const validReactions = settings.store.validReactions.split(PATTERNS.listSeparator).map(emoji => emoji.trim());
     // An empty pattern would match every bot message.
     const reset = resetPattern ? new RegExp(resetPattern, "i") : undefined;
 
@@ -104,10 +103,10 @@ function countState(channelId: string): CountState | undefined {
             if (scanFrom === -1) scanFrom = i;
             break;
         }
-        if (!hasReaction(message, validReaction)) continue;
+        if (!hasReaction(message, validReactions)) continue;
         if (scanFrom === -1) scanFrom = i;
         lastAuthor ??= message.author.id;
-        const value = integerOf(message.content);
+        const value = countOf(evaluate(message.content));
         if (value !== undefined) {
             last = value + counted;
             break;
@@ -118,7 +117,7 @@ function countState(channelId: string): CountState | undefined {
 
     const state: CountState = { next: last + 1, lastAuthor };
     for (const message of messages.slice(scanFrom + 1)) {
-        if (message.author.bot || message.state === PATTERNS.failedState || hasReaction(message, invalidReaction) || integerOf(message.content) !== state.next) continue;
+        if (message.author.bot || message.state === PATTERNS.failedState || hasReaction(message, [invalidReaction]) || countOf(evaluate(message.content)) !== state.next) continue;
         state.next++;
         state.lastAuthor = message.author.id;
     }
@@ -132,6 +131,8 @@ function block(text: string) {
 
 const onBeforeMessageSend: MessageSendListener = (channelId, message) => {
     if (!isCounting(channelId)) return;
+    const value = evaluate(message.content);
+    if (value === undefined && settings.store.allowText && !PATTERNS.looksLikeMath.test(message.content.trim())) return;
     const state = countState(channelId);
     if (!state) {
         logger.info(`Couldn't work out the count in ${channelId}, letting the message through.`);
@@ -139,9 +140,8 @@ const onBeforeMessageSend: MessageSendListener = (channelId, message) => {
     }
     if (settings.store.blockTwiceInARow && state.lastAuthor === UserStore.getCurrentUser().id)
         return block(`You sent the last number. Wait for someone else, the next one is ${state.next}.`);
-    const value = evaluate(message.content);
-    if (value === undefined) return block(`That isn't a number. The next one is ${state.next}.`);
-    if (!sameNumber(value, state.next)) return block(`That's ${value}, but the next number is ${state.next}.`);
+    if (value === undefined) return block(`The bot can't read that as a number. The next one is ${state.next}.`);
+    if (countOf(value) !== state.next) return block(`The bot reads that as ${value}, but the next number is ${state.next}.`);
 };
 
 const channelMenuPatch: NavContextMenuPatchCallback = (children, { channel }: { channel?: Channel; }) => {
@@ -158,7 +158,7 @@ const channelMenuPatch: NavContextMenuPatchCallback = (children, { channel }: { 
 
 export default definePlugin({
     name: "CountingGuard",
-    description: "Checks your messages in counting channels before they're sent and blocks anything that isn't the next number. Simple math like 1+1 counts.",
+    description: "Checks your messages in counting channels before they're sent and blocks wrong numbers. Understands the same math as the counting bot and lets text through.",
     authors: [
         { name: "Bluscream", id: 467777925790564352n },
         { name: "Claude Opus 5.5", id: 0n }
