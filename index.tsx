@@ -13,7 +13,7 @@ import definePlugin, { OptionType } from "@utils/types";
 import type { Channel, Message } from "@vencord/discord-types";
 import { ComponentDispatch, FluxDispatcher, GuildMemberStore, Menu, MessageStore, showToast, UserStore } from "@webpack/common";
 
-import { randomFormula } from "./formula";
+import { longFormula, randomFormula } from "./formula";
 import { countOf, evaluate } from "./math";
 import { PATTERNS } from "./patterns";
 
@@ -175,7 +175,9 @@ const composerMenuPatch: NavContextMenuPatchCallback = (children, { channel }: {
                 if (settings.store.blockTwiceInARow && state.lastAuthor === UserStore.getCurrentUser().id)
                     return showToast({ text: "You sent the last number. Wait for someone else.", variant: "critical" });
                 ComponentDispatch.dispatchToLastSubscribed("CLEAR_TEXT");
-                insertTextIntoChatInputBox(randomFormula(state.next));
+                insertTextIntoChatInputBox(state.next % PATTERNS.formula.milestone === 0
+                    ? longFormula(state.next, UserStore.getCurrentUser().premiumType === 2 ? 4000 : 2000)
+                    : randomFormula(state.next));
             }}
         />
     );

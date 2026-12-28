@@ -17,7 +17,6 @@ export const PATTERNS = {
     looksLikeMath: /^[-+−~√∛(|[]*\.?\d/,
     /** Discord's state of a message of yours that didn't send, which the bot never saw. */
     failedState: "SEND_FAILED",
-    maxExpressionLength: 200,
     menuItemId: "vc-counting-guard-toggle",
     channelMenu: "channel-context",
     formulaItemId: "vc-counting-guard-formula",
@@ -27,6 +26,8 @@ export const PATTERNS = {
     formula: {
         attempts: 50,
         maxLength: 90,
+        /** Multiples of this get a formula that fills the whole message. */
+        milestone: 100,
         /** Numbers inside a formula stay below this. */
         largest: 1_000_000,
         factorials: [[3, 6], [4, 24], [5, 120], [6, 720]],

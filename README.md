@@ -10,6 +10,8 @@ Right-click a text channel and choose **🔢 Mark as Counting Channel** (or **Un
 
 On servers with the bot *counting*, the **+** menu next to the message box of a marked channel has **🔢 Insert Counting Formula**. It replaces what is in the message box with a random formula for the next number, such as `((gamma(4)+round(log(2,1024)))>>2)` for 4. Nothing is sent until you press Enter, and the message is checked again then, in case someone else was faster.
 
+For every hundredth number (100, 200, ...) the formula fills the whole message: 2000 characters, or 4000 with Nitro.
+
 ## What gets through
 
 - The next number, written plainly (`17`) or as math (see below).

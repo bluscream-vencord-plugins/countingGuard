@@ -71,7 +71,7 @@ function tokenize(input: string): string[] | undefined {
 export function evaluate(input: string): number | undefined {
     const text = input.trim().split(PATTERNS.whitespace, 1)[0].toLowerCase()
         .replace(PATTERNS.superscripts, digits => "^" + Array.from(digits, d => PATTERNS.superscriptDigits.indexOf(d)).join(""));
-    if (!text || text.length > PATTERNS.maxExpressionLength) return undefined;
+    if (!text) return undefined;
     const tokens = tokenize(text);
     if (!tokens) return undefined;
     let pos = 0;

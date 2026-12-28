@@ -79,3 +79,21 @@ export function randomFormula(n: number): string {
     }
     return String(n);
 }
+
+/** A formula for exactly this number that is exactly `length` characters long. It's one flat sum, so it isn't nested deeper than a short one. */
+export function longFormula(n: number, length: number): string {
+    let formula = randomFormula(n);
+    let total = n;
+    // The last 20 to 40 characters are for the number that brings the sum back to n
+    while (length - formula.length > 40) {
+        const value = lodash.random(1, 999);
+        const term = write(value, lodash.random(3));
+        if (formula.length + term.length + 1 > length - 20 || evaluate(term) !== value) continue;
+        formula += (total > n ? "-" : "+") + term;
+        total += total > n ? -value : value;
+    }
+    const last = `${total > n ? "-" : "+"}floor(${Math.abs(n - total)}.`;
+    // Doesn't start with a 9, because many of them would round up to the next number
+    const decimals = lodash.times(length - formula.length - last.length - 1, () => lodash.random(1, 8)).join("");
+    return `${formula}${last}${decimals})`;
+}
