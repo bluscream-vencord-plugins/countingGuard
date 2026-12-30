@@ -47,8 +47,8 @@ const settings = definePluginSettings({
     },
     reactToMilestones: {
         type: OptionType.BOOLEAN,
-        description: "React with a random party emoji when the bot confirms that someone reached 1, 10, 100, 1000 and so on.",
-        default: true
+        description: "React with a random party emoji when the bot confirms that someone reached 100, 1000, 10000 and so on.",
+        default: false
     },
     validReactions: {
         type: OptionType.STRING,
@@ -153,7 +153,7 @@ async function celebrate(channelId: string, messageId: string, emoji: string | u
     if (!settings.store.reactToMilestones || !isCounting(channelId) || messageId === lastCelebrated) return;
     if (!emoji || !validReactions().includes(emoji) || !userIds.some(id => id === PATTERNS.botId || UserStore.getUser(id)?.bot)) return;
     const message = MessageStore.getMessage(channelId, messageId);
-    if (!message || message.author.bot || !PATTERNS.formula.milestone.test(String(countOf(evaluate(message.content))))) return;
+    if (!message || message.author.bot || !PATTERNS.celebrated.test(String(countOf(evaluate(message.content))))) return;
     const channel = ChannelStore.getChannel(channelId);
     if (!PermissionStore.can(PermissionsBits.ADD_REACTIONS, channel) || !PermissionStore.can(PermissionsBits.READ_MESSAGE_HISTORY, channel)) return;
     lastCelebrated = messageId;

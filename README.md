@@ -14,7 +14,7 @@ For 1, 10, 100, 1000 and so on, the formula fills the whole message: 2000 charac
 
 ### Milestone reactions
 
-When the bot marks someone's 1, 10, 100, 1000 and so on as correct, the plugin reacts to it with 🎉, 🎊, 🥂, 🍾 or 🏆, picked at random. This needs permission to add reactions, and the channel has to have been opened since Discord started.
+Off by default. With *React to milestones* on, when the bot marks someone's 100, 1000, 10000 and so on as correct, the plugin reacts to it with 🎉, 🎊, 🥂, 🍾 or 🏆, picked at random. This needs permission to add reactions, and the channel has to have been opened since Discord started.
 
 ## What gets through
 
@@ -64,7 +64,7 @@ If it can't tell (for example nothing counted is loaded, or you jumped to old me
 | Show formula item | on | Show Insert Counting Formula in the + menu. |
 | Block twice in a row | on | Block your message if you sent the last number. |
 | Allow text | on | Let messages through that start with text. |
-| React to milestones | on | React with a party emoji when the bot confirms a milestone. |
+| React to milestones | off | React with a party emoji when the bot confirms 100, 1000, 10000 and so on. |
 | Valid reactions / Invalid reaction | ✅,☑️,💯 / ❌ | What the bot reacts with. |
 | Reset pattern | `zerstört\|ruined\|broke\|reset\|wrong number` | Regular expression for the bot's "count broken" message. |
 

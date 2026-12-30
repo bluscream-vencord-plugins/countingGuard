@@ -41,6 +41,8 @@ export const PATTERNS = {
             7: ["ceil(tau)", "floor(exp(2))"]
         } as Record<number, string[]>
     },
+    /** Numbers that get a reaction when someone reaches them: 100, 1000, 10000 and so on. */
+    celebrated: /^100+$/,
     /** One of these goes on a milestone someone reached. */
     milestoneReactions: ["🎉", "🎊", "🥂", "🍾", "🏆"],
     listSeparator: ",",
