@@ -175,7 +175,7 @@ const composerMenuPatch: NavContextMenuPatchCallback = (children, { channel }: {
                 if (settings.store.blockTwiceInARow && state.lastAuthor === UserStore.getCurrentUser().id)
                     return showToast({ text: "You sent the last number. Wait for someone else.", variant: "critical" });
                 ComponentDispatch.dispatchToLastSubscribed("CLEAR_TEXT");
-                insertTextIntoChatInputBox(state.next % PATTERNS.formula.milestone === 0
+                insertTextIntoChatInputBox(PATTERNS.formula.milestone.test(String(state.next))
                     ? longFormula(state.next, UserStore.getCurrentUser().premiumType === 2 ? 4000 : 2000)
                     : randomFormula(state.next));
             }}
