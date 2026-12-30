@@ -11,7 +11,7 @@ import { insertTextIntoChatInputBox } from "@utils/discord";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
 import type { Channel, Message } from "@vencord/discord-types";
-import { ComponentDispatch, FluxDispatcher, GuildMemberStore, Menu, MessageStore, showToast, UserStore } from "@webpack/common";
+import { ChannelStore, ComponentDispatch, Constants, FluxDispatcher, GuildMemberStore, lodash, Menu, MessageStore, PermissionsBits, PermissionStore, RestAPI, showToast, UserStore } from "@webpack/common";
 
 import { longFormula, randomFormula } from "./formula";
 import { countOf, evaluate } from "./math";
@@ -43,6 +43,11 @@ const settings = definePluginSettings({
     allowText: {
         type: OptionType.BOOLEAN,
         description: "Let messages through that start with text, which the bot ignores. Turn this off if the bot is in numbers only mode, where text breaks the count.",
+        default: true
+    },
+    reactToMilestones: {
+        type: OptionType.BOOLEAN,
+        description: "React with a random party emoji when the bot confirms that someone reached 1, 10, 100, 1000 and so on.",
         default: true
     },
     validReactions: {
@@ -80,7 +85,17 @@ function toggleChannel(channel: Channel) {
     showToast({ text: marked ? `#${channel.name} is no longer a counting channel.` : `#${channel.name} is now a counting channel.` });
 }
 
+const validReactions = () => settings.store.validReactions.split(PATTERNS.listSeparator).map(emoji => emoji.trim());
 const hasReaction = (message: Message, emojis: string[]) => message.reactions?.some(r => emojis.includes(r.emoji.name)) ?? false;
+
+interface ReactionTarget {
+    channelId: string;
+    messageId: string;
+}
+
+interface Reaction {
+    emoji: { name?: string; };
+}
 
 interface CountState {
     next: number;
@@ -94,7 +109,7 @@ function countState(channelId: string): CountState | undefined {
     if (!loaded || loaded.hasMoreAfter) return undefined;
     const messages: Message[] = loaded._array;
     const { invalidReaction, resetPattern } = settings.store;
-    const validReactions = settings.store.validReactions.split(PATTERNS.listSeparator).map(emoji => emoji.trim());
+    const valid = validReactions();
     // An empty pattern would match every bot message.
     const reset = resetPattern ? new RegExp(resetPattern, "i") : undefined;
 
@@ -110,7 +125,7 @@ function countState(channelId: string): CountState | undefined {
             if (scanFrom === -1) scanFrom = i;
             break;
         }
-        if (!hasReaction(message, validReactions)) continue;
+        if (!hasReaction(message, valid)) continue;
         if (scanFrom === -1) scanFrom = i;
         lastAuthor ??= message.author.id;
         const value = countOf(evaluate(message.content));
@@ -129,6 +144,20 @@ function countState(channelId: string): CountState | undefined {
         state.lastAuthor = message.author.id;
     }
     return state;
+}
+
+let lastCelebrated: string | undefined;
+
+/** Reacts to a milestone once the bot has marked it as correct. */
+async function celebrate(channelId: string, messageId: string, emoji: string | undefined, userIds: string[]) {
+    if (!settings.store.reactToMilestones || !isCounting(channelId) || messageId === lastCelebrated) return;
+    if (!emoji || !validReactions().includes(emoji) || !userIds.some(id => id === PATTERNS.botId || UserStore.getUser(id)?.bot)) return;
+    const message = MessageStore.getMessage(channelId, messageId);
+    if (!message || message.author.bot || !PATTERNS.formula.milestone.test(String(countOf(evaluate(message.content))))) return;
+    const channel = ChannelStore.getChannel(channelId);
+    if (!PermissionStore.can(PermissionsBits.ADD_REACTIONS, channel) || !PermissionStore.can(PermissionsBits.READ_MESSAGE_HISTORY, channel)) return;
+    lastCelebrated = messageId;
+    await RestAPI.put({ url: Constants.Endpoints.REACTION(channelId, messageId, PATTERNS.milestoneReactions[lodash.random(PATTERNS.milestoneReactions.length - 1)], "@me") });
 }
 
 function block(text: string) {
@@ -202,6 +231,15 @@ export default definePlugin({
         CHANNEL_SELECT({ guildId, channelId }: { guildId?: string | null; channelId?: string | null; }) {
             if (guildId && channelId && isCounting(channelId) && !GuildMemberStore.isMember(guildId, PATTERNS.botId))
                 FluxDispatcher.dispatch({ type: "GUILD_MEMBERS_REQUEST", guildIds: [guildId], userIds: [PATTERNS.botId] });
+        },
+
+        MESSAGE_REACTION_ADD({ channelId, messageId, userId, emoji }: ReactionTarget & Reaction & { userId: string; }) {
+            return celebrate(channelId, messageId, emoji.name, [userId]);
+        },
+
+        // Busy channels get their reactions in groups
+        async MESSAGE_REACTION_ADD_MANY({ channelId, messageId, reactions }: ReactionTarget & { reactions: (Reaction & { users: string[]; })[]; }) {
+            for (const { emoji, users } of reactions) await celebrate(channelId, messageId, emoji.name, users);
         }
     },
 
