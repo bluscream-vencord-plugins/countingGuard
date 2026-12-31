@@ -26,11 +26,15 @@ export const PATTERNS = {
     formula: {
         attempts: 50,
         maxLength: 90,
+        /** How many of the ways to write a number each formula gets. */
+        leavesPerFormula: 4,
+        rulesPerFormula: 4,
         /** Numbers that get a formula that fills the whole message: 1, 10, 100, 1000 and so on. */
         milestone: /^10*$/,
         /** Numbers inside a formula stay below this. */
         largest: 1_000_000,
-        factorials: [[3, 6], [4, 24], [5, 120], [6, 720]],
+        factorials: [[3, 6], [4, 24], [5, 120], [6, 720], [7, 5040]],
+        constants: [["pi", Math.PI], ["e", Math.E], ["tau", 2 * Math.PI], ["phi", (1 + Math.sqrt(5)) / 2]] as [string, number][],
         small: {
             0: ["sin(0)", "floor(cos(1))"],
             1: ["cos(0)", "round(sin(pi/2))", "floor(phi)"],
