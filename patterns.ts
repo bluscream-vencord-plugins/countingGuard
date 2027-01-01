@@ -22,7 +22,9 @@ export const PATTERNS = {
     formulaItemId: "vc-counting-guard-formula",
     composerMenu: "channel-attach",
     /** The bot's messages name the next number when someone breaks the count, a save is used or a number is deleted. */
-    nextNumber: /(?:next number is|nächste zahl ist)\D{0,4}(\d+)/i,
+    nextNumber: /(?:next number is|nächste zahl ist)\D{0,4}(\d(?:[\d.,]*\d)?)/i,
+    /** In case the bot writes large numbers as 1,235 or 1.235. */
+    digitSeparators: /[.,]/g,
     /** The bot "counting", whose math the formulas are made for. */
     botId: "510016054391734273",
     formula: {

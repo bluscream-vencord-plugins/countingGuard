@@ -126,7 +126,7 @@ function countState(channelId: string): CountState | undefined {
         if (message.author.bot) {
             const named = message.author.id === PATTERNS.botId && PATTERNS.nextNumber.exec(message.content);
             if (named) {
-                last = Number(named[1]) - 1 + counted;
+                last = Number(named[1].replace(PATTERNS.digitSeparators, "")) - 1 + counted;
                 if (scanFrom === -1) scanFrom = i;
                 break;
             }
@@ -164,9 +164,11 @@ let lastCelebrated: string | undefined;
 async function onReaction(channelId: string, messageId: string, emoji: string | undefined, userIds: string[]) {
     if (!isCounting(channelId) || !emoji || !validReactions().includes(emoji)) return;
     const byBot = userIds.some(id => id === PATTERNS.botId || UserStore.getUser(id)?.bot);
-    if (byBot || !confirmedByBot.has(messageId)) confirmedByBot.set(messageId, byBot);
-    if (!byBot || !settings.store.reactToMilestones || messageId === lastCelebrated) return;
     const message = MessageStore.getMessage(channelId, messageId);
+    // If the same reaction was there before, it may have been the bot's
+    const isFirst = (message?.reactions?.find(r => r.emoji.name === emoji)?.count ?? 0) <= userIds.length;
+    if (byBot || isFirst && !confirmedByBot.has(messageId)) confirmedByBot.set(messageId, byBot);
+    if (!byBot || !settings.store.reactToMilestones || messageId === lastCelebrated) return;
     if (!message || message.author.bot || !PATTERNS.celebrated.test(String(countOf(evaluate(message.content))))) return;
     const channel = ChannelStore.getChannel(channelId);
     if (!PermissionStore.can(PermissionsBits.ADD_REACTIONS, channel) || !PermissionStore.can(PermissionsBits.READ_MESSAGE_HISTORY, channel)) return;
