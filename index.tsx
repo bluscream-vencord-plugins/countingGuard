@@ -7,10 +7,11 @@
 import type { NavContextMenuPatchCallback } from "@api/ContextMenu";
 import type { MessageSendListener } from "@api/MessageEvents";
 import { definePluginSettings } from "@api/Settings";
-import { insertTextIntoChatInputBox } from "@utils/discord";
+import { getCurrentChannel, insertTextIntoChatInputBox } from "@utils/discord";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
 import type { Channel, Message } from "@vencord/discord-types";
+import { findStoreLazy } from "@webpack";
 import { ChannelStore, ComponentDispatch, Constants, FluxDispatcher, GuildMemberStore, lodash, Menu, MessageStore, PermissionsBits, PermissionStore, RestAPI, showToast, UserStore } from "@webpack/common";
 
 import { longFormula, randomFormula } from "./formula";
@@ -18,6 +19,7 @@ import { countOf, evaluate } from "./math";
 import { PATTERNS } from "./patterns";
 
 const logger = new Logger("CountingGuard");
+const ChannelSectionStore: { getCurrentSidebarChannelId(channelId: string): string | null; } = findStoreLazy("ChannelSectionStore");
 
 const settings = definePluginSettings({
     channels: {
@@ -86,6 +88,8 @@ function toggleChannel(channel: Channel) {
 }
 
 const validReactions = () => settings.store.validReactions.split(PATTERNS.listSeparator).map(emoji => emoji.trim());
+/** Messages seen getting a correct reaction, and whether a bot was among those who added it. */
+const confirmedByBot = new Map<string, boolean>();
 const hasReaction = (message: Message, emojis: string[]) => message.reactions?.some(r => emojis.includes(r.emoji.name)) ?? false;
 
 interface ReactionTarget {
@@ -120,15 +124,23 @@ function countState(channelId: string): CountState | undefined {
     for (let i = messages.length - 1; i >= 0; i--) {
         const message = messages[i];
         if (message.author.bot) {
+            const named = message.author.id === PATTERNS.botId && PATTERNS.nextNumber.exec(message.content);
+            if (named) {
+                last = Number(named[1]) - 1 + counted;
+                if (scanFrom === -1) scanFrom = i;
+                break;
+            }
             if (!reset?.test(message.content)) continue;
             last = counted;
             if (scanFrom === -1) scanFrom = i;
             break;
         }
-        if (!hasReaction(message, valid)) continue;
+        // People react too, for example with 💯 on a chat message
+        if (!hasReaction(message, valid) || confirmedByBot.get(message.id) === false) continue;
         if (scanFrom === -1) scanFrom = i;
         lastAuthor ??= message.author.id;
-        const value = countOf(evaluate(message.content));
+        // After an edit it no longer shows the number the bot read
+        const value = message.editedTimestamp ? undefined : countOf(evaluate(message.content));
         if (value !== undefined) {
             last = value + counted;
             break;
@@ -148,10 +160,12 @@ function countState(channelId: string): CountState | undefined {
 
 let lastCelebrated: string | undefined;
 
-/** Reacts to a milestone once the bot has marked it as correct. */
-async function celebrate(channelId: string, messageId: string, emoji: string | undefined, userIds: string[]) {
-    if (!settings.store.reactToMilestones || !isCounting(channelId) || messageId === lastCelebrated) return;
-    if (!emoji || !validReactions().includes(emoji) || !userIds.some(id => id === PATTERNS.botId || UserStore.getUser(id)?.bot)) return;
+/** Remembers who marked a message as correct, and reacts to a milestone once the bot did. */
+async function onReaction(channelId: string, messageId: string, emoji: string | undefined, userIds: string[]) {
+    if (!isCounting(channelId) || !emoji || !validReactions().includes(emoji)) return;
+    const byBot = userIds.some(id => id === PATTERNS.botId || UserStore.getUser(id)?.bot);
+    if (byBot || !confirmedByBot.has(messageId)) confirmedByBot.set(messageId, byBot);
+    if (!byBot || !settings.store.reactToMilestones || messageId === lastCelebrated) return;
     const message = MessageStore.getMessage(channelId, messageId);
     if (!message || message.author.bot || !PATTERNS.celebrated.test(String(countOf(evaluate(message.content))))) return;
     const channel = ChannelStore.getChannel(channelId);
@@ -199,6 +213,9 @@ const composerMenuPatch: NavContextMenuPatchCallback = (children, { channel }: {
             id={PATTERNS.formulaItemId}
             label="🔢 Insert Counting Formula"
             action={() => {
+                // The text goes to the message box that opened last, which would be the one of the other chat
+                if (getCurrentChannel()?.id !== channel.id || ChannelSectionStore.getCurrentSidebarChannelId(channel.id))
+                    return showToast({ text: "Close the other chat next to this one first.", variant: "critical" });
                 const state = countState(channel.id);
                 if (!state) return showToast({ text: "Couldn't work out the next number from the loaded messages.", variant: "critical" });
                 if (settings.store.blockTwiceInARow && state.lastAuthor === UserStore.getCurrentUser().id)
@@ -234,12 +251,12 @@ export default definePlugin({
         },
 
         MESSAGE_REACTION_ADD({ channelId, messageId, userId, emoji }: ReactionTarget & Reaction & { userId: string; }) {
-            return celebrate(channelId, messageId, emoji.name, [userId]);
+            return onReaction(channelId, messageId, emoji.name, [userId]);
         },
 
         // Busy channels get their reactions in groups
         async MESSAGE_REACTION_ADD_MANY({ channelId, messageId, reactions }: ReactionTarget & { reactions: (Reaction & { users: string[]; })[]; }) {
-            for (const { emoji, users } of reactions) await celebrate(channelId, messageId, emoji.name, users);
+            for (const { emoji, users } of reactions) await onReaction(channelId, messageId, emoji.name, users);
         }
     },
 

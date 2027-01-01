@@ -14,14 +14,14 @@ For 1, 10, 100, 1000 and so on, the formula fills the whole message: 2000 charac
 
 ### Milestone reactions
 
-Off by default. With *React to milestones* on, when the bot marks someone's 100, 1000, 10000 and so on as correct, the plugin reacts to it with 🎉, 🎊, 🥂, 🍾 or 🏆, picked at random. This needs permission to add reactions, and the channel has to have been opened since Discord started.
+Off by default. With *React to milestones* on, when the bot marks someone's 100, 1000, 10000 and so on as correct, the plugin reacts to it with 🎉, 🎊, 🥂, 🍾 or 🏆, picked at random. This needs permission to add reactions and to read the message history, and the message has to be loaded, so open the channel once after starting Discord.
 
 ## What gets through
 
 - The next number, written plainly (`17`) or as math (see below).
 - Messages that start with text, like `hi 5` or an emoji, because the bot ignores them. Turn off *Allow text* if the bot is in numbers only mode, where any text breaks the count.
 - Not messages that look like a number but that the bot can't read, like `5!` or `(1 + 1)`. They wouldn't break the count, but they wouldn't count either.
-- Optionally, nothing at all if you sent the last number, since most counting bots don't allow counting twice in a row.
+- Optionally, no number at all if you sent the last one, since most counting bots don't allow counting twice in a row.
 
 ## Math the bot understands
 
@@ -48,9 +48,9 @@ A message that is just `e` or starts with `pi ` is a number to the bot too, so i
 
 It reads the channel's loaded messages:
 
-1. The newest number the counting bot marked as correct (✅, ☑️ or 💯 by default).
-2. Correct messages it can't read, like an emoji number, still count as one step each.
-3. The bot's message when someone breaks the count (matched by the *reset pattern*) means counting starts at 1 again.
+1. The newest number the counting bot marked as correct (✅, ☑️ or 💯 by default). Reactions that only people added don't count, but for messages from before Discord started it can't tell who reacted.
+2. Correct messages it can't read, like an emoji number or an edited message, still count as one step each.
+3. When the bot names the next number, in English or German, that number is used. For other bots, a message matched by the *reset pattern* means counting starts at 1 again.
 4. Newer numbers the bot hasn't reacted to yet are counted if they're right and not marked wrong (❌).
 
 If it can't tell (for example nothing counted is loaded, or you jumped to old messages so the newest ones aren't loaded), the message goes through unchecked. Messages of yours that failed to send don't count.

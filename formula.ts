@@ -35,7 +35,7 @@ const CURVES: ((t: number) => [x: number, write: (x: string) => string])[] = [
     t => [Math.log(t), x => `exp(${x})`],
     t => {
         const base = lodash.random(2, 12);
-        return [Math.log(t) / Math.log(base), x => pick([`pow(${base},${x})`, `${base}^${x}`])];
+        return [Math.log(t) / Math.log(base), x => x.startsWith("-") ? `pow(${base},${x})` : pick([`pow(${base},${x})`, `${base}^${x}`])];
     },
     t => [Math.sqrt(t), x => pick([`${x}²`, `${x}^2`, `pow(${x},2)`])],
     t => [Math.cbrt(t), x => pick([`${x}³`, `${x}^3`, `pow(${x},3)`])],
@@ -112,7 +112,7 @@ const RULES: Rule[] = [
         const extra = lodash.random(1, 200);
         return `abs(${sub(extra)}-${sub(n + extra)})`;
     },
-    // × instead of *, because Discord turns two * into italics
+    // × instead of *, because Discord shows text between two * in italics
     (n, sub) => {
         const divisor = lodash.sample(lodash.range(2, Math.min(n, 100)).filter(d => n % d === 0));
         return divisor && `(${sub(divisor)}×${sub(n / divisor)})`;

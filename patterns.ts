@@ -21,6 +21,8 @@ export const PATTERNS = {
     channelMenu: "channel-context",
     formulaItemId: "vc-counting-guard-formula",
     composerMenu: "channel-attach",
+    /** The bot's messages name the next number when someone breaks the count, a save is used or a number is deleted. */
+    nextNumber: /(?:next number is|nächste zahl ist)\D{0,4}(\d+)/i,
     /** The bot "counting", whose math the formulas are made for. */
     botId: "510016054391734273",
     formula: {
